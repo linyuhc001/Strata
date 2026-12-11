@@ -1,0 +1,48 @@
+name: Build q4-lite NVFP4 engine (Windows CUDA 13.0)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    steps:
+      - name: Checkout (PR 8960 merged)
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CUDA 13.0 toolkit
+        uses: Jimver/cuda-toolkit@v0.2.36
+        with:
+          cuda: '13.0.2'
+          method: 'network'
+      - name: Install cmake and ninja
+        run: python -m pip install --disable-pip-version-check cmake ninja
+      - name: Show toolchain
+        shell: cmd
+        run: |
+          nvcc --version
+          cmake --version
+          ninja --version
+      - name: Build q4-lite engine with native NVFP4 KV
+        shell: cmd
+        env:
+          SHAPE: q4_lite
+          ARCHS: "120"
+          BUILD_JOBS: "2"
+          STRATA_KEEP_SYMBOLS: "0"
+          COMMIT: ${{ github.sha }}
+        run: python tools/packaging/build_cuda_windows.py cuda13
+      - name: Upload engine package
+        uses: actions/upload-artifact@v4
+        with:
+          name: q4lite-nvfp4-win-cuda13
+          path: out-engine-win-cuda13/**
+          retention-days: 30
+          if-no-files-found: error
