@@ -50,3 +50,14 @@ jobs:
           path: out-engine-win-cuda13/**
           retention-days: 30
           if-no-files-found: error
+      - name: Upload raw build executables (fallback)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q4lite-nvfp4-raw-exes
+          path: |
+            build-win-cuda13/strata.exe
+            build-win-cuda13/strata_kq.dll
+            build-q4lite-win-cuda13/strata-q4-lite.exe
+          retention-days: 30
+          if-no-files-found: warn
