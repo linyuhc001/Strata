@@ -24,6 +24,10 @@ jobs:
           method: 'network'
       - name: Install cmake and ninja
         run: python -m pip install --disable-pip-version-check cmake ninja
+      - name: Init MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Show toolchain
         shell: cmd
         run: |
