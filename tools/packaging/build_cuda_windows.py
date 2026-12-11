@@ -195,8 +195,14 @@ def main(argv: list[str]) -> int:
     print("engine targets: " + " ".join(targets), flush=True)
     run([cmake, "--build", str(build), "-j", jobs, "--target", *targets], env)
     if shape:
-        named = subprocess.run([str(build / "strata.exe"), "--geometry"], capture_output=True, text=True, env=env, errors="replace").stdout.splitlines()
+        # stage the CUDA runtime DLLs beside strata.exe: on a fresh CI runner the exe's imports are resolved before main(),
+        # so `strata.exe --geometry` would exit empty if cudart/cublas are not found (stderr is captured, hence printed below)
+        for _dll in cuda.glob("bin/*.dll"):
+            shutil.copy2(_dll, build / _dll.name)
+        _geo = subprocess.run([str(build / "strata.exe"), "--geometry"], capture_output=True, text=True, env=env, errors="replace")
+        named = _geo.stdout.splitlines()
         if (named[0].strip() if named else "") != shape:
+            print("geometry check: rc=%s stdout=%r stderr=%r" % (_geo.returncode, _geo.stdout[:500], _geo.stderr[:2000]), flush=True)
             fail("the engine built here says --geometry %r, not %r (the header's kGeometryName must be the shape's name)" % (named[0] if named else "", shape))
         print("the engine is built for %s (strata.exe --geometry)" % shape, flush=True)
     q4lite_exe = None
